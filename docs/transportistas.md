@@ -93,6 +93,15 @@ tiene 13 dígitos, consulta el SRI vía `SriResolveNameService`
   preservar la integridad histórica; si no tiene ninguna, `forceDelete()`
   (borrado físico). Errores se capturan y devuelven `422` con el mensaje.
 
+> **Re-registro de un anulado**: si en `store` la `identication` corresponde a
+> un registro soft-deleted de la sucursal, no se crea otro (el índice único
+> `(branch_id, identication)` incluye los anulados): `Model::restoreOrCreate()`
+> (`app/Models/Concerns/RestoresTrashedByIdentification.php`) lo restaura
+> (`deleted_at` = null) con los datos del formulario, conservando su `id` y su
+> historial, y vuelve a aparecer en la lista. Para eso el `StoreRequest` usa
+> `UniqueBranchScoped(..., ignoreTrashed: true)`; el `UpdateRequest` sigue
+> contando los anulados (editar hacia la identificación de uno anulado → 422).
+
 ## 4. Relación con Guías de Remisión
 
 El transportista es un dato **denormalizado dentro del XML de la guía**. El
@@ -147,11 +156,9 @@ Hallazgos concretos con evidencia:
    (cédula/RUC/pasaporte/exterior). `identication` no tiene `max:13` acorde a
    la columna. (`CarrierStoreRequest.php:19-20`).
 
-5. **`UniqueBranchScoped` ignora soft-deletes.** Usa
-   `\DB::table($this->table)` (`UniqueBranchScoped.php:57`), que no filtra
-   `deleted_at`. Un transportista con guías (soft-deleted en `destroy`)
-   bloquea recrear otro con la misma `identication` en la sucursal, sin
-   mensaje que lo explique. Verificar si es el comportamiento deseado.
+5. ~~**`UniqueBranchScoped` ignora soft-deletes.**~~ Resuelto: el alta de
+   una `identication` anulada restaura el registro (ver §3, "Re-registro de
+   un anulado").
 
 6. **Typos en las claves de respuesta JSON.** `create` y `destroy` devuelven
    `'succes'` en lugar de `'success'`

@@ -10,6 +10,7 @@ use App\Models\VoucherType;
 use Database\Factories\ShopFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Shop extends BaseModel
@@ -99,7 +100,8 @@ class Shop extends BaseModel
         return $this->morphMany(Inventory::class, 'model');
     }
 
-    public function shopretentionitems()
+    /** @return HasMany<ShopRetentionItem, $this> */
+    public function shopretentionitems(): HasMany
     {
         return $this->hasMany(ShopRetentionItem::class);
     }
@@ -125,11 +127,13 @@ class Shop extends BaseModel
         return round((float) $this->total - $this->retentionTotal() - (float) $this->paid, 2);
     }
 
+    /** @return BelongsTo<VoucherType, $this> */
     public function voucherType(): BelongsTo
     {
         return $this->belongsTo(VoucherType::class);
     }
 
+    /** @return BelongsTo<Provider, $this> */
     public function provider(): BelongsTo
     {
         return $this->belongsTo(Provider::class);

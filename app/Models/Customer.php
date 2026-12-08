@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RestoresTrashedByIdentification;
 use App\Models\Order\Order;
 use App\Models\ReferralGuide\ReferralGuide;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Customer extends BaseModel
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, RestoresTrashedByIdentification, SoftDeletes;
 
     protected $fillable = [
         'branch_id',

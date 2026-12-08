@@ -75,7 +75,7 @@ class CustomerController extends Controller
     {
         $branch = Auth::user()->company->branches()->orderBy('created_at')->first();
 
-        $customer = $branch->customers()->create($request->validated());
+        $customer = Customer::restoreOrCreate($branch, $request->validated());
 
         return response()->json($customer);
     }

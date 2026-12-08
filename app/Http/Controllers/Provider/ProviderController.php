@@ -72,7 +72,7 @@ class ProviderController extends Controller
     {
         $branch = Auth::user()->company->branches()->orderBy('created_at')->first();
 
-        $provider = $branch->providers()->create($request->validated());
+        $provider = Provider::restoreOrCreate($branch, $request->validated());
 
         return response()->json($provider, 201);
     }

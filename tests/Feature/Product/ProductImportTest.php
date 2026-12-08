@@ -5,12 +5,14 @@ use App\Models\Company;
 use App\Models\CompanyUser;
 use App\Models\Inventory;
 use App\Models\Product\Product;
+use App\Models\Product\ProductPresentation;
 use App\Models\Product\Warehouse;
 use App\Models\User;
 use App\Models\UserType;
 use App\StaticClasses\InventoryMovementTypes;
 use Database\Seeders\IvaTaxSeed;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -105,4 +107,52 @@ test('exportar conserva el IVA 0 para poder reimportar', function () {
 
     expect($sheet->getCell('A2')->getValue())->toBe('P0')
         ->and($sheet->getCell('F2')->getValue())->toBe(0);
+});
+
+test('importar colapsa los saltos de linea del nombre que el SRI rechaza', function () {
+    productImportCompany(inventory: false);
+
+    test()->post(route('products.import'), ['file' => productImportFile([
+        ['P1', null, 1, "SILLAS TIFANY PARA\nAUTORIDADES", 10, 0, null, null, null],
+        ['P2', null, 1, "  DIMENSIONES,\r\n14.9 CM\t MATERIAL  ", 10, 0, null, null, null],
+    ])])->assertOk()->assertJsonPath('success', true);
+
+    expect(Product::where('code', 'P1')->value('name'))->toBe('SILLAS TIFANY PARA AUTORIDADES')
+        ->and(Product::where('code', 'P2')->value('name'))->toBe('DIMENSIONES, 14.9 CM MATERIAL');
+});
+
+test('importar rechaza codigos usados por un producto eliminado o una presentacion, sin distinguir mayusculas', function () {
+    $branch = productImportCompany(inventory: false);
+    Product::factory()->create(['branch_id' => $branch->id, 'code' => 'BORRADO'])->delete();
+    $product = Product::factory()->create(['branch_id' => $branch->id, 'code' => 'BASE']);
+    ProductPresentation::create(['product_id' => $product->id, 'name' => 'Caja', 'conversion_factor' => 12, 'price' => 10, 'code' => 'CAJA12']);
+
+    $response = test()->post(route('products.import'), ['file' => productImportFile([
+        ['borrado', null, 1, 'Producto', 10, 0, null, null, null],
+        ['caja12', null, 1, 'Producto', 10, 0, null, null, null],
+        ['NUEVO', null, 1, 'Producto', 10, 99, null, null, null],
+        ['OK', null, 1, 'Producto', 10, 0, null, null, null],
+    ])])->assertOk()->assertJsonPath('success', false);
+
+    expect(collect($response->json('failures'))->map(fn (array $failure) => [$failure['row'], $failure['attribute']])->all())
+        ->toBe([[2, 'codigo'], [3, 'codigo'], [4, 'iva']])
+        ->and(Product::where('code', 'OK')->exists())->toBeTrue();
+});
+
+test('importar no consulta la base por cada fila', function () {
+    productImportCompany(inventory: false);
+
+    $queriesFor = function (int $rows): int {
+        $file = productImportFile(array_map(fn (int $i) => ["Q{$rows}-{$i}", null, 1, "Producto {$i}", 10, 0, null, null, null], range(1, $rows)));
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        test()->post(route('products.import'), ['file' => $file])->assertOk()->assertJsonPath('success', true);
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    $queriesFor(1); // calienta la caché de la primera request (usuario, empresa)
+
+    expect($queriesFor(30))->toBe($queriesFor(3));
 });

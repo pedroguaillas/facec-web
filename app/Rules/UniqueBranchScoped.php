@@ -16,22 +16,27 @@ class UniqueBranchScoped implements Rule
 
     protected ?string $idColumn;
 
+    protected bool $ignoreTrashed;
+
     /**
      * @param  string  $table  Nombre de la tabla
      * @param  string  $column  Columna a validar (default: campo validado)
      * @param  int|null  $ignoreId  ID a ignorar (para updates)
      * @param  string|null  $idColumn  Columna del ID (default: 'id')
+     * @param  bool  $ignoreTrashed  No contar filas anuladas (`deleted_at`): el alta las restaura (ver `RestoresTrashedByIdentification`)
      */
     public function __construct(
         string $table,
         string $column = 'NULL',
         ?int $ignoreId = null,
-        ?string $idColumn = 'id'
+        ?string $idColumn = 'id',
+        bool $ignoreTrashed = false,
     ) {
         $this->table = $table;
         $this->column = $column;
         $this->ignoreId = $ignoreId;
         $this->idColumn = $idColumn;
+        $this->ignoreTrashed = $ignoreTrashed;
     }
 
     public function passes($attribute, $value)
@@ -57,6 +62,10 @@ class UniqueBranchScoped implements Rule
         $query = \DB::table($this->table)
             ->where($column, $value)
             ->where('branch_id', $branch->id);
+
+        if ($this->ignoreTrashed) {
+            $query->whereNull('deleted_at');
+        }
 
         // Ignorar ID si es update
         if ($this->ignoreId) {

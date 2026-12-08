@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountsPayable\OverdueController as AccountPayableOver
 use App\Http\Controllers\AccountsReceivable\AccountReceivableController;
 use App\Http\Controllers\AccountsReceivable\AccountReceivablePaymentController;
 use App\Http\Controllers\AccountsReceivable\OverdueController as AccountReceivableOverdueController;
+use App\Http\Controllers\Ats\AtsController;
 use App\Http\Controllers\Auth\AuthenticationController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
@@ -195,6 +196,10 @@ Route::middleware(['auth:sanctum', 'role:client'])->group(function () {
     Route::get('retentions/{shop}/mail', [RetentionController::class, 'mail'])->name('retentions.mail');
     Route::get('retentions/{shop}/cancel', [RetentionController::class, 'cancel'])->name('retentions.cancel');
     Route::get('retentions/{shop}/xml', [RetentionController::class, 'download'])->name('retentions.xml');
+
+    Route::get('ats/{yearMonth}', [AtsController::class, 'download'])
+        ->where('yearMonth', '\d{4}-\d{2}')
+        ->name('ats.download');
 
     Route::get('referralguides', [ReferralGuideController::class, 'index'])->name('referralguides.index');
     Route::get('referralguides/create', [ReferralGuideController::class, 'create'])->name('referralguides.create');

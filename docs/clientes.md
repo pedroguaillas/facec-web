@@ -146,6 +146,15 @@ tiene `orders` o `referralGuides`, hace **soft delete**; si no está en uso,
 **force delete** definitivo. Envuelto en try/catch que devuelve 422 ante
 error (ej. violación de FK).
 
+> **Re-registro de un anulado**: si en `store` la `identication` corresponde a
+> un registro soft-deleted de la sucursal, no se crea otro (el índice único
+> `(branch_id, identication)` incluye los anulados): `Model::restoreOrCreate()`
+> (`app/Models/Concerns/RestoresTrashedByIdentification.php`) lo restaura
+> (`deleted_at` = null) con los datos del formulario, conservando su `id` y su
+> historial, y vuelve a aparecer en la lista. Para eso el `StoreRequest` usa
+> `UniqueBranchScoped(..., ignoreTrashed: true)`; el `UpdateRequest` sigue
+> contando los anulados (editar hacia la identificación de uno anulado → 422).
+
 ## 4. Relación con Ventas
 
 - `Customer hasMany Order` (`app/Models/Customer.php:29-32`) y

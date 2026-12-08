@@ -185,6 +185,19 @@ Ambas rutas están registradas **antes** de `products/{product}` en
 > `ProductExport` usa `WithStrictNullComparison`: sin eso PhpSpreadsheet
 > escribía el `0` como celda vacía, y el IVA 0% (código `0`) salía en blanco
 > y fallaba `iva required` al reimportar.
+>
+> **Nombre en una sola línea**: el import colapsa saltos de línea, tabs y
+> espacios repetidos del `nombre` (`ProductsImport::singleLine()`). Una celda
+> con Alt+Enter terminaba en `<descripcion>` del XML y el SRI la rechazaba
+> ("ARCHIVO NO CUMPLE ESTRUCTURA XML", patrón `[^\n]*`). Los builders XML no
+> sanean el nombre: se corrige en el origen.
+>
+> **Validación sin N+1**: `ProductsImport` precarga una vez los códigos de
+> productos (incluidos eliminados) y presentaciones de la sucursal y los
+> catálogos de IVA/ICE, y valida en memoria (antes ~5 queries por fila: 1000
+> filas ≈ 5000 queries; ahora ≈ 15). Mismas reglas que `UniqueBranchScoped` +
+> `AvailablePresentationCodeRule`, sin distinguir mayúsculas. Los códigos que
+> inserta un chunk se suman al set para que los siguientes los detecten.
 
 > Decisión: el export escribe el **código SRI** de IVA (p. ej. `2`), no el
 > porcentaje formateado (`12%`), para que el mismo archivo se pueda

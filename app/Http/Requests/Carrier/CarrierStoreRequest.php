@@ -17,7 +17,7 @@ class CarrierStoreRequest extends FormRequest
     {
         return [
             'type_identification' => ['required', 'string'],
-            'identication' => ['required', 'string', new UniqueBranchScoped('carriers', 'identication')],
+            'identication' => ['required', 'string', new UniqueBranchScoped('carriers', 'identication', ignoreTrashed: true)],
             'name' => ['required', 'string', 'max:300'],
             'email' => ['nullable', 'email', 'max:300'],
             'license_plate' => ['required', 'string', 'max:20'],

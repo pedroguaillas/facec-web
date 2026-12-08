@@ -339,6 +339,49 @@ Trade-off: si una cola está ociosa, su worker no ayuda a la otra (sin
 fallback cruzado); para eso habría que correr `--queue=default,lots` en
 alguno de los dos, a costa de perder parte del aislamiento.
 
+## 2.6 ATS — Anexo Transaccional Simplificado
+
+`GET api/ats/{YYYY-MM}?type=mensual|semestral` (`ats.download`,
+`Ats\AtsController`) descarga el XML como `ATmmYYYY.xml` (ISO-8859-1), listo
+para el DIMM. `type` por defecto `mensual`. **Semestral** (RIMPE): el mes de la
+URL elige el semestre (1–6 → enero–junio, `Mes` 06; 7–12 → julio–diciembre,
+`Mes` 12) y agrega `<regimenMicroempresa>SI</regimenMicroempresa>` tras `Mes`
+(`App\Services\Ats\AtsPeriod`). Consultas en
+`App\Services\Ats\AtsService`, XML en `App\Xml\AtsBuilder`. Portado del
+`AtsController` de `facec-api` (Lumen), con estas diferencias:
+
+- **Ventas**: facturas (`tipoComprobante` 18) y notas de crédito (04)
+  `AUTORIZADO`, agrupadas por cliente + tipo. Incluye `base8`/`iva8`
+  (turismo), `no_iva`, las retenciones recibidas (`orders.iva_retention` /
+  `rent_retention`) y las formas de pago reales (`order_payments`, si no hay
+  filas → `orders.pay_method`). `tipoEmision` = `F` aunque la venta sea
+  electrónica: decisión de negocio, el DIMM no procesa bien `E`.
+  Las NC restan en `totalVentas` / `ventasEstab` y no llevan `formasDePago`.
+- **Compras**: facturas, notas de venta, liquidaciones y notas de débito del
+  mes. Liquidación solo si `state = AUTORIZADO`; el resto entra salvo
+  retención `ANULADO`/`PENDIENTE DE ANULAR` (el legacy omitía las compras sin
+  retención). Valores de retención (`valRet*`, `air`, `estabRetencion1`…)
+  solo si `state_retencion = AUTORIZADO`; `fechaEmiRet1` = `date_retention`.
+- `numEstabRuc` = número de sucursales de la empresa; `codEstab` = `store`
+  de la sucursal reportada (la más antigua, como el `BranchScope`): en
+  empresas multi-sucursal solo se reportan los movimientos de esa sucursal.
+
+- **Una sola línea**: el XML sale sin `\n`/`\r` (se quitan los que agrega
+  `DOMDocument::saveXML()`); todo valor colapsa espacios/saltos y se recorta;
+  identificaciones y autorizaciones van sin ningún espacio (`compact()`); la
+  serie se parte por grupos de dígitos (`splitSerie()`), así acepta datos
+  como `" 005-002-00004009"` o `"001 100 000020925"`. Ventas agrupan por
+  `TRIM(identication)`.
+
+Limitaciones conocidas:
+
+- `formaPago` de compras se infiere: `total >= 500` → `20` (sistema
+  financiero), si no `01`. `shops` no guarda la forma de pago SRI.
+- Nota de débito de compra: no se guarda el documento que modifica, así que
+  `docModificado`/`*Modificado` repiten la propia serie/autorización (igual
+  que el legacy). Sin uso real todavía: revisar si se empiezan a registrar.
+- Reembolsos, pagos al exterior, compensaciones y anulados no se reportan.
+
 ## 3. Errores/mejoras compartidos (no específicos de Ventas o Compras)
 
 ### 3.1 — Excepciones SOAP silenciadas

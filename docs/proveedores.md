@@ -139,6 +139,15 @@ $isUsed ? $provider->delete() : $provider->forceDelete();
 - Si **no tiene compras** → force delete (borrado físico).
 - Errores se capturan y devuelven `422` con `succes:false` y el mensaje.
 
+> **Re-registro de un anulado**: si en `store` la `identication` corresponde a
+> un registro soft-deleted de la sucursal, no se crea otro (el índice único
+> `(branch_id, identication)` incluye los anulados): `Model::restoreOrCreate()`
+> (`app/Models/Concerns/RestoresTrashedByIdentification.php`) lo restaura
+> (`deleted_at` = null) con los datos del formulario, conservando su `id` y su
+> historial, y vuelve a aparecer en la lista. Para eso el `StoreRequest` usa
+> `UniqueBranchScoped(..., ignoreTrashed: true)`; el `UpdateRequest` sigue
+> contando los anulados (editar hacia la identificación de uno anulado → 422).
+
 ## 4. Relación con Compras y Reembolsos
 
 ### Compras (`Shop`)

@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RestoresTrashedByIdentification;
 use App\Models\Shop\Shop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Provider extends BaseModel
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, RestoresTrashedByIdentification, SoftDeletes;
 
     protected $fillable = [
         'branch_id',

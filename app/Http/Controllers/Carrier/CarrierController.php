@@ -70,7 +70,7 @@ class CarrierController extends Controller
     {
         $branch = Auth::user()->company->branches()->orderBy('created_at')->first();
 
-        $carrier = $branch->carriers()->create($request->validated());
+        $carrier = Carrier::restoreOrCreate($branch, $request->validated());
 
         return response()->json($carrier);
     }

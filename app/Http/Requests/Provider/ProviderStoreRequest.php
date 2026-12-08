@@ -28,7 +28,7 @@ class ProviderStoreRequest extends FormRequest
             'identication' => [
                 'required',
                 'string',
-                new UniqueBranchScoped('providers', 'identication'),
+                new UniqueBranchScoped('providers', 'identication', ignoreTrashed: true),
             ],
             'name' => 'required|min:3|max:250',
             'address' => 'required|min:3|max:250',

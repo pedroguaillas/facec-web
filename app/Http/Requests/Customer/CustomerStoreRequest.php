@@ -28,7 +28,7 @@ class CustomerStoreRequest extends FormRequest
             'identication' => [
                 'required',
                 'string',
-                new UniqueBranchScoped('customers', 'identication'),
+                new UniqueBranchScoped('customers', 'identication', ignoreTrashed: true),
             ],
             'name' => 'required|min:3|max:250',
             'address' => 'required|min:3|max:250',
