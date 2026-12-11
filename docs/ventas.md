@@ -144,7 +144,7 @@ conversión siempre emite al SRI (`send` fijo en `true`), es justamente para
 eso que existe el flujo proforma → factura.
 
 - **Mismo punto de emisión que la proforma**: `Order` no guarda `point_id`
-  como FK, así que `OrderProformaToInvoiceService::resolveEmisionPoint()` lo
+  como FK, así que `EmisionPoint::forOrder()` lo
   deriva parseando el establecimiento/punto ya codificados en la propia
   `serie` de la proforma (`estab-ptoEmi-secuencial`) y buscando el
   `EmisionPoint` de esa branch con ese `point`. La factura sale del mismo
@@ -171,6 +171,38 @@ eso que existe el flujo proforma → factura.
   proforma (ver arriba); si se necesita emitir desde otro punto, hay que
   editar la proforma antes de convertir, o crear la factura a mano con
   `POST orders`.
+
+### Duplicar venta (`OrderController::duplicate`)
+
+`app/Services/Order/OrderDuplicateService.php`. Endpoint
+`POST orders/{order}/duplicate` (`subscription.active`), sin body. Responde
+201 con la venta nueva (el frontend usa `id` para ir a `/orders/{id}`); 422
+`{message}` si falla.
+
+- **Solo crea, no envía al SRI** (`send` = `false`): el usuario revisa la
+  copia y la procesa desde el detalle.
+- Copia tipo de comprobante (FAC, N/V, PRO), cliente, punto de emisión
+  (`EmisionPoint::forOrder`, desde la serie), ítems, adicionales (salvo
+  "RUC Proveedor", que el store vuelve a agregar), reembolsos, `pay_method`,
+  `description`, `discount`, `plate`, `guia` y las formas de pago
+  (`order_payments`: método, tipo y monto).
+- La copia queda `CREADO`, con secuencial nuevo del punto, fecha de hoy y
+  clave de acceso nueva (la genera `OrderStoreService::createOrder()`, como
+  cualquier venta). No hereda autorización, `extra_detail`, `send_mail`,
+  retención, abonos, `proforma_id` ni movimientos de tesorería.
+- Formas de pago: las líneas de contado se copian **sin caja/banco**, así que
+  quedan cobradas (`paid`) sin ingreso en tesorería, igual que una venta
+  creada sin origen. Las de crédito vencen a hoy + `expiration_days` de la
+  original. `ANTICIPO` se copia como `CREDITO` (volver a aplicar anticipos
+  sería un cobro).
+- Se puede duplicar en cualquier estado, incluso `ANULADO` (anular y
+  re-emitir corregida). La nota de crédito responde 422 (referencia a otra
+  factura).
+- Inventario y unidades: `UnitSaleService::lineErrors` como en
+  `convert-to-invoice` (422 con el primer error), y el stock se mueve igual
+  que en `POST orders`.
+- Con IVA diferenciado, los totales se recalculan con la fecha de hoy. Si el
+  total cambia y ya no cuadra con las formas de pago copiadas, responde 422.
 
 ### PDF (`OrderController::pdf` → `OrderPdfService::buildPdf`)
 
@@ -464,6 +496,7 @@ Todas bajo el grupo autenticado de `routes/api.php:34-45`.
 | GET | `orders/create` | Datos para el formulario | `OrderController::create` |
 | POST | `orders` | Crear venta (factura, nota crédito, nota venta o proforma) | `OrderController::store` |
 | GET | `orders/{order}/convert-to-invoice` | Clonar una proforma en factura nueva | `OrderController::convertToInvoice` |
+| POST | `orders/{order}/duplicate` | Copiar una venta (CREADO, sin enviar al SRI) | `OrderController::duplicate` |
 | POST | `orders/lot` | Carga por lote (Excel) | `OrderController::storeLot` (`OrderLotService::store`) |
 | GET | `orders/{order}` | Detalle para edición | `OrderController::edit` |
 | PUT | `orders/{order}` | Actualizar venta | `OrderController::update` |

@@ -62,9 +62,10 @@
             font-family: sans-serif;
         }
 
-        /* Este estable el margen de la hoja */
+        /* Este estable el margen de la hoja. Abajo es mayor para dejar
+           espacio al pie de marca (vouchers.theme.brand-footer). */
         html {
-            margin: 1.5em;
+            margin: 1.5em 1.5em 40px;
         }
 
         /* Fondo gris para encabezados de tabla reales (<thead>), sin esquinas redondeadas */
@@ -182,6 +183,7 @@
 </head>
 
 <body>
+    @include('vouchers.theme.brand-footer')
     <table style="border-collapse: collapse;">
         <tbody>
             <tr>

@@ -16,6 +16,7 @@ use App\Models\Order\Order;
 use App\Models\Product\IvaTax;
 use App\Models\VoucherType;
 use App\Services\Order\DifferentiatedIvaService;
+use App\Services\Order\OrderDuplicateService;
 use App\Services\Order\OrderLotService;
 use App\Services\Order\OrderPdfService;
 use App\Services\Order\OrderProformaToInvoiceService;
@@ -109,6 +110,31 @@ class OrderController extends Controller
         }
 
         return response()->json($invoice, 201);
+    }
+
+    /**
+     * Copia la venta en un comprobante nuevo en estado CREADO (no se envía al
+     * SRI). Responde 201 con la venta nueva; el frontend redirige a su detalle.
+     */
+    public function duplicate(Order $order, OrderDuplicateService $service, UnitSaleService $unitSales): JsonResponse
+    {
+        $unitErrors = $unitSales->lineErrors(
+            $order->orderitems()->get(['product_id', 'presentation_id', 'quantity'])->toArray(),
+            $order->voucherType->slug,
+            (bool) Auth::user()->company->inventory,
+        );
+
+        if ($unitErrors !== []) {
+            return response()->json(['succes' => false, 'message' => reset($unitErrors)], 422);
+        }
+
+        try {
+            $copy = $service->duplicate($order);
+        } catch (RuntimeException $e) {
+            return response()->json(['succes' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        return response()->json($copy, 201);
     }
 
     public function storeLot(OrderLotStoreRequest $request, OrderLotService $service)

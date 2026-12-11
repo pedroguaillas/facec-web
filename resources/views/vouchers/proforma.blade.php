@@ -18,6 +18,12 @@
             margin: 1.8cm 2cm 2.2cm 2cm;
         }
 
+        /* dompdf aplica el margen de @page sobre <html>, y el `* { margin: 0 }`
+           de arriba lo anulaba (el contenido llegaba al borde de la hoja). */
+        html {
+            margin: 1.8cm 2cm 2.2cm 2cm;
+        }
+
         body {
             font-size: 12px;
         }
@@ -189,6 +195,7 @@
 </head>
 
 <body>
+    @include('vouchers.theme.brand-footer', ['bottom' => '-1.5cm'])
     <table class="sections">
         <tbody>
             <tr>

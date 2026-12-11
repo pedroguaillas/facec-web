@@ -119,6 +119,7 @@
             </tr>
         </tbody>
     </table>
+    @include('vouchers.theme.brand-footer', ['fixed' => false])
 </body>
 
 </html>

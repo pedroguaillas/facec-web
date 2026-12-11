@@ -46,7 +46,7 @@ class OrderProformaToInvoiceService
             'description' => $proforma->description,
             'discount' => $proforma->discount,
             'voucher_type_id' => $invoiceTypeId,
-            'point_id' => $this->resolveEmisionPoint($proforma)->id,
+            'point_id' => EmisionPoint::forOrder($proforma)->id,
             'date' => now()->format('Y-m-d'),
             'expiration_days' => $proforma->expiration_days,
             'pay_method' => $proforma->pay_method,
@@ -74,19 +74,5 @@ class OrderProformaToInvoiceService
         ];
 
         return $this->storeService->createOrder($orderData);
-    }
-
-    /**
-     * El punto de emisión no se guarda como FK en `Order` — se deriva del
-     * establecimiento/punto ya codificados en la propia serie de la proforma
-     * (`serie` = "estab-ptoEmi-secuencial").
-     */
-    private function resolveEmisionPoint(Order $proforma): EmisionPoint
-    {
-        $point = (int) explode('-', $proforma->serie)[1];
-
-        return EmisionPoint::where('branch_id', $proforma->branch_id)
-            ->where('point', $point)
-            ->firstOrFail();
     }
 }

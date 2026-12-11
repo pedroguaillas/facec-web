@@ -82,6 +82,7 @@ Route::middleware(['auth:sanctum', 'role:client'])->group(function () {
     Route::post('orders', [OrderController::class, 'store'])->name('orders.store')->middleware('subscription.active');
     Route::post('orders/lot', [OrderController::class, 'storeLot'])->name('orders.lot.store')->middleware('subscription.active');
     Route::get('orders/{order}/convert-to-invoice', [OrderController::class, 'convertToInvoice'])->name('orders.convert-to-invoice')->middleware('subscription.active');
+    Route::post('orders/{order}/duplicate', [OrderController::class, 'duplicate'])->name('orders.duplicate')->middleware('subscription.active');
     Route::get('orders/export/{yearMonth}', [OrderController::class, 'export'])
         ->where('yearMonth', '\d{4}-\d{2}')
         ->name('orders.export');
